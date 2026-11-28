@@ -1,0 +1,22 @@
+dispatch: w1-dB
+start: 2026-11-28T19:48:06Z
+ticket_exists: yes
+git_log: 2eb593c Session dispatch: spike ticket for one cloud session per dispatch
+checkout_branch: claude/isolated-dispatch-sessions-9co8yx
+hostname: vm
+boot_id: dfc2c9f8-e5e4-43c5-a70d-65729de0299c
+nproc: 4
+mem_total_gb: 15.71
+disk_free: /dev/vda size 252G used 8.8G avail 61G use 13% mounted /
+benchmark_wall_seconds: 2.961
+benchmark_user_seconds: 11.276
+skill_graph_orchestrator_listed: no
+workflow_tool_available: yes
+create_session_available: yes
+session_id: session_016jSC3hMS9rYZc8zF6Ex5EJ
+tags: ["config:session-created", "orch:016jSC3g", "spike:session-dispatch", "wave:1"]
+parent_session_id: session_016jSC3gSK4fcu2MQpPYoqXX
+lineage: {"depth":1,"limit":8}
+grandchild_session_id: session_016jSC3h6R1XvwTUbgMz9aLH
+grandchild_create_error: none
+grandchild_parent_session_id: session_016jSC3hMS9rYZc8zF6Ex5EJ
