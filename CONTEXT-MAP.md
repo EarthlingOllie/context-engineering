@@ -3,7 +3,7 @@
 ## Contexts
 
 - [Graph Orchestrator](./docs/v1/graph-orchestrator/CONTEXT.md): breaks a task into waves of dispatches and integrates their results
-- [Spec to Tests](./docs/specs/spec-to-tests/CONTEXT.md): lists the browser tests that a spec's user stories call for
+- [Spec to Tests](./docs/specs/spec-to-tests/CONTEXT.md): lists the functional tests that a spec's user stories call for
 
 ## Relationships
 

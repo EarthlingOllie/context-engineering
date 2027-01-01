@@ -8,6 +8,12 @@ Status: draft, being revised in a design interview that began on 2027-01-01. The
 - The agent reads the whole spec and attaches each path to a user story.
 - The agent identifies and describes the expected tests. Writing them is a separate process, done test-first as the app is built.
 - In the evals, a model compares the agent's list with the right answers. There are no broken copies of an app.
+- This spec covers the agent, its evals, and a script that reports spec coverage. Writing the tests stays outside it.
+- The agent's output is a decision tree in JSON.
+- An expected test gives a starting state, an action and a result with concrete values, and names no buttons or fields.
+- Where the spec raises a case but not its result, the expected test is listed with its result marked as not stated.
+- The tests are functional tests: browser tests where the user interface is involved, other kinds where it is not.
+- The evals start with short invented sample specs, plus one real spec. Claude drafts each answer key and Ollie approves it.
 
 Terms are in `CONTEXT.md` beside this file.
 
