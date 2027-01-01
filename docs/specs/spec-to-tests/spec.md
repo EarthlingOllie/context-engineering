@@ -14,6 +14,13 @@ Status: draft, being revised in a design interview that began on 2027-01-01. The
 - Where the spec raises a case but not its result, the expected test is listed with its result marked as not stated.
 - The tests are functional tests: browser tests where the user interface is involved, other kinds where it is not.
 - The evals start with short invented sample specs, plus one real spec. Claude drafts each answer key and Ollie approves it.
+- Each decision has one usual outcome that carries on to the next decision; every other outcome is taken once. Independent decisions therefore add tests and do not multiply them.
+- A path whose results show both in the browser and elsewhere has two expected tests. Each expected test is marked browser or non-browser.
+- The coverage script reads JUnit XML and reports two figures: expected tests written, and expected tests passing. Each test's title carries its expected test's id, written like `US1_T2`, because a pytest function name cannot hold a hyphen. Checked on 2027-01-01: Playwright, pytest, Pest and Vitest all write the title, id included, to JUnit XML. A skipped test also appears there, and does not count as written.
+- When the spec changes, the agent updates the existing tree, keeps the ids of anything unchanged, and lists what it added and removed.
+- An expected test matches the answer key when the case and the result are the same, whatever the wording. The right story and the right kind of test are scored separately. Each answer matches once.
+- Ollie labels about 40 of the model grader's matches once. No score is relied on until the grader agrees with those labels at least 90% of the time.
+- The real sample spec comes from the public repo `EarthlingOllie/rag-agent-studio`.
 
 Terms are in `CONTEXT.md` beside this file.
 

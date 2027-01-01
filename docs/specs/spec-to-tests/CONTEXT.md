@@ -8,6 +8,10 @@ An agent that reads a spec and lists the functional tests its user stories call 
 A point in a user story where the spec allows more than one outcome.
 _Avoid_: Branch, condition, decision point
 
+**Usual Outcome**:
+The one outcome of a decision that carries on to the story's next decision. Every other outcome is taken once, with the later decisions it still reaches at their usual outcome.
+_Avoid_: Happy path, default
+
 **Path**:
 One route through a user story, from its starting state to its result, that differs from the story's other paths in the outcome of a decision.
 _Avoid_: Scenario, case, flow, pathway
@@ -17,7 +21,7 @@ Every outcome of every decision in the spec is taken by at least one path. It do
 _Avoid_: Complete, full
 
 **Expected Test**:
-The description of a functional test that a path calls for: a starting state, an action and a result. It is a browser test where the user interface is involved and another kind of test where it is not. It exists before, and separately from, the code that carries it out.
+The description of a functional test that a path calls for: a starting state, an action and a result. It is a browser test where the user interface is involved and another kind of test where it is not. A path with results in both places has one of each. It exists before, and separately from, the code that carries it out.
 _Avoid_: Test case, test stub, test (on its own)
 
 **Decision Tree**:
