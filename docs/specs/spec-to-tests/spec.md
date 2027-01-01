@@ -1,6 +1,15 @@
 # Spec: spec-to-tests, an agent that maps a spec's user stories to an exhaustive set of browser tests
 
-Status: draft, written from the brief of 2027-01-01. It has not been through a design interview. Each choice the brief left open is made here so the spec reads whole, and is listed under "Open decisions" with its alternative. No tickets yet.
+Status: draft, being revised in a design interview that began on 2027-01-01. The body below is the first draft and is out of date where it differs from this list. Settled so far:
+
+- The agent is responsible only for its own tests. It ignores Playwright tests that already exist.
+- Exhaustive means every outcome of every decision at least once, not every combination.
+- Behaviour the spec never mentions is left out. Challenging the spec is a separate process.
+- The agent reads the whole spec and attaches each path to a user story.
+- The agent identifies and describes the expected tests. Writing them is a separate process, done test-first as the app is built.
+- In the evals, a model compares the agent's list with the right answers. There are no broken copies of an app.
+
+Terms are in `CONTEXT.md` beside this file.
 
 ## Problem Statement
 
