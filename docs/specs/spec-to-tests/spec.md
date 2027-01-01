@@ -1,66 +1,30 @@
-# Spec: spec-to-tests, an agent that maps a spec's user stories to an exhaustive set of browser tests
+# Spec: spec-to-tests, an agent that maps a spec's user stories to an exhaustive set of functional tests
 
-Status: draft, being revised in a design interview that began on 2027-01-01. The body below is the first draft and is out of date where it differs from this list. Settled so far:
-
-- The agent is responsible only for its own tests. It ignores Playwright tests that already exist.
-- Exhaustive means every outcome of every decision at least once, not every combination.
-- Behaviour the spec never mentions is left out. Challenging the spec is a separate process.
-- The agent reads the whole spec and attaches each path to a user story.
-- The agent identifies and describes the expected tests. Writing them is a separate process, done test-first as the app is built.
-- In the evals, a model compares the agent's list with the right answers. There are no broken copies of an app.
-- This spec covers the agent, its evals, and a script that reports spec coverage. Writing the tests stays outside it.
-- The agent's output is a decision tree in JSON.
-- An expected test gives a starting state, an action and a result with concrete values, and names no buttons or fields.
-- Where the spec raises a case but not its result, the expected test is listed with its result marked as not stated.
-- The tests are functional tests: browser tests where the user interface is involved, other kinds where it is not.
-- The evals start with short invented sample specs, plus one real spec. Claude drafts each answer key and Ollie approves it.
-- Each decision has one usual outcome that carries on to the next decision; every other outcome is taken once. Independent decisions therefore add tests and do not multiply them.
-- A path whose results show both in the browser and elsewhere has two expected tests. Each expected test is marked browser or non-browser.
-- The coverage script reads JUnit XML and reports two figures: expected tests written, and expected tests passing. Each test's title carries its expected test's id, written like `US1_T2`, because a pytest function name cannot hold a hyphen. Checked on 2027-01-01: Playwright, pytest, Pest and Vitest all write the title, id included, to JUnit XML. A skipped test also appears there, and does not count as written.
-- When the spec changes, the agent updates the existing tree, keeps the ids of anything unchanged, and lists what it added and removed.
-- An expected test matches the answer key when the case and the result are the same, whatever the wording. The right story and the right kind of test are scored separately. Each answer matches once.
-- Ollie labels about 40 of the model grader's matches once. No score is relied on until the grader agrees with those labels at least 90% of the time.
-- The real sample spec comes from the public repo `EarthlingOllie/rag-agent-studio`.
-
-Terms are in `CONTEXT.md` beside this file.
+Status: awaiting confirmation. Decisions were settled in a design interview on 2027-01-01. Vocabulary follows `CONTEXT.md` beside this file (**Decision**, **Usual Outcome**, **Path**, **Exhaustive**, **Expected Test**, **Decision Tree**, **Spec Coverage**, **Sample Spec**, **Answer Key**). The reason for scoring with a model is in `adr/0001-a-model-grades-the-expected-tests.md`. No tickets yet.
 
 ## Problem Statement
 
-A spec says what to build as user stories, but nothing says how many distinct behaviours those stories contain, or which of them a browser test checks. So I cannot answer "how well is this spec tested?". Code coverage does not answer it: it measures the code that was written, and a behaviour nobody built has no lines to miss.
+A spec says what to build as user stories, but nothing says how many distinct behaviours those stories contain, or which of them have a test. So I cannot answer "how well is this spec tested?". Code coverage does not answer it: it measures the code that was written, and a behaviour nobody built has no lines to miss.
 
 Code has a measure for this. Cyclomatic complexity counts the independent pathways through a function, and so says how many tests are needed to take them all. A user story has pathways too, one for each way it can turn out, but nobody counts them.
 
-An agent could find them, but an agent that misses a pathway also leaves it out of the total, so its own coverage figure would still read 100%. Its figure is worth nothing until its ability to find pathways is measured against a known answer.
+An agent could find them. But an agent that misses a pathway also leaves it out of the total, so the coverage figure would still look complete. The figure is worth little until the agent's ability to find pathways has been measured against known answers.
 
 ## Solution
 
-An agent, shipped as a skill, that takes a spec and works in two stages:
+An agent, shipped as a skill, reads a spec and writes its decision tree: for each user story, the decisions in it, the outcomes of each, and the functional tests they call for. It describes each test and does not write its code.
 
-1. **Map.** It reads the spec and writes a path map: every user story, the decisions in it, and one path for each distinct way the story can turn out.
-2. **Write.** It turns each path into one Playwright test, tagged with the path's id, and runs them against the app.
+The tests are written separately, test-first, as the app is built. Each carries the id of the expected test it carries out. A small script then compares the tree with the test results and reports how many expected tests are written and how many pass.
 
-The result is a coverage report for the spec: how many paths it has, how many have an executable test, and how many of those pass.
-
-The agent is measured with Inspect AI. Each sample is a test spec with a set of user stories, a small app that implements it, and a hidden answer key listing its paths. For each path in the key there is a copy of the app with only that path broken. If the agent's tests pass on the working app and fail on the broken copy, the agent found that path. Code decides this, with no model grader.
-
-## Vocabulary
-
-- **Decision**: a point in a user story where the spec allows more than one outcome. "The code is expired, or it is not" is one decision with two outcomes.
-- **Path**: one route through a story, from its starting state to a result a user can see in the browser.
-- **Path map**: the agent's list of stories, decisions, paths and gaps for one spec.
-- **Spec complexity**: the number of paths in a spec, summed over its stories.
-- **Spec coverage**: paths with an executable test, divided by all paths in the map.
-- **Gap**: a decision the spec raises without saying what happens for one of its outcomes.
-- **Answer key**: the paths and gaps of a test spec, written by hand and never shown to the agent.
-- **Broken copy**: the sample's app with exactly one path in the answer key made to behave wrongly.
+The agent is evaluated with Inspect AI. It is given sample specs whose right answers are known, and a model compares its expected tests with the answer key. The main score is the share of the right answers it found.
 
 ## What "exhaustive" means
 
-Taken literally, the tests for a story never end: every input value and every combination is another one. Cyclomatic complexity avoids this by counting *independent* pathways, and this spec does the same.
+Taken literally, the tests for a story never end: every input value and every combination is another one. Cyclomatic complexity avoids this by counting independent pathways, and this spec does the same.
 
-**A story's tests are exhaustive when every outcome of every decision is taken by at least one path. Each path after the first branches off an earlier one at a single decision, and takes an outcome there that no earlier path took.**
+**A story's expected tests are exhaustive when every outcome of every decision is taken by at least one path.**
 
-Branching at one decision at a time matters: it stops two refusals being folded into one test, where the first would hide the second.
+Each decision has one **usual outcome**, which carries on to the next decision. Every other outcome is taken once, with the later decisions it still reaches at their usual outcome. So independent decisions add tests and do not multiply them.
 
 For a story whose decisions have k₁, k₂, … outcomes, the number of paths is:
 
@@ -68,197 +32,216 @@ For a story whose decisions have k₁, k₂, … outcomes, the number of paths i
 
 With yes/no decisions only, that is the number of decisions plus one, which is cyclomatic complexity.
 
-**Worked example.** *As a customer, I want to apply a promo code to my basket, so that I pay less. Unknown codes and expired codes are each refused with a message. A code needs a basket of at least £20.*
+**Example 1: decisions that end the story.** *As a customer, I want to apply a promo code to my basket, so that I pay less.* The spec also says that unknown and expired codes are each refused with a message, and that a code needs a basket of at least £20.
 
-| Path | Code known? | Expired? | Basket ≥ £20? | What the user sees |
+| Path | Code known? | Expired? | Basket at least £20? | Result |
 |---|---|---|---|---|
-| P1 | yes | no | yes | the discount is applied |
-| P2 | **no** | | | "unknown code" message |
-| P3 | yes | **yes** | | "expired code" message |
-| P4 | yes | no | **no** | not stated by the spec |
+| 1 | yes | no | yes | the discount is applied |
+| 2 | **no** | | | "unknown code" message |
+| 3 | yes | **yes** | | "expired code" message |
+| 4 | yes | no | **no** | not stated by the spec |
 
-Three yes/no decisions give four paths. P4's result is a gap: the spec sets the minimum but never says what the user sees below it.
+**Example 2: decisions that do not affect each other.** At checkout, gift wrap is yes or no and delivery is standard or express. There are three paths, not four: no wrap with standard; **wrap** with standard; no wrap with **express**.
 
-Rules for counting:
+Counting rules:
 
-- **Combinations** count only when the spec gives the combination its own result. That rule is then a decision in its own right.
-- **Limits** add no extra paths, but the tests on either side use the value at the limit and the value just past it (£20.00 and £19.99 above).
-- **Shared rules**, such as "every page needs sign-in", are counted once, under the story that states them.
-- **Results with no sign in the browser**, such as a log entry, stay in the map marked `not_browser_testable` and get no test.
-- **Gaps** stay in the map with the missing result named. The agent never invents one.
+- **Combinations** count only when the spec gives the combination its own result. It is then a decision in its own right.
+- **Limits** add no paths, but the expected tests on either side use the value at the limit and the value just past it: £20.00 and £19.99 in example 1.
+- **Rules that apply in many places**, such as "Owner-only areas are refused to Editors", are one path under the story that states them. The expected test lists the places it applies to, and the written test loops over them.
+- **Results in two places** make two expected tests on one path. "The customer sees a confirmation and is sent an email" is a browser test and a non-browser test.
+- **Cases with no stated result**, such as path 4 above, are kept with the result marked as not stated. The agent does not invent one.
+- **Behaviour the spec never mentions** is left out. Challenging the spec is a separate process.
 
 ## User Stories
 
 ### Mapping a spec
 
-1. As a spec author, I want to give the agent a spec and get back every path through each user story, so that I can see all the behaviour I have asked for.
-2. As a spec author, I want each path to name its story, the outcomes it takes and the result a user sees, so that I can check it against the spec without reading test code.
-3. As a spec author, I want each decision to quote the words of the spec it comes from, so that I can tell a real requirement from the agent's assumption.
-4. As a spec author, I want a path count per story, so that I can spot a story that is too big and split it.
-5. As a spec author, I want decisions with no stated result reported as gaps, so that I fix the spec before anyone builds the wrong thing.
-6. As a spec author, I want paths that a browser cannot show marked as such, so that coverage is not blamed for tests that cannot exist.
-7. As a spec author, I want the map written before the agent sees the app, so that it describes what I asked for and not what was built.
+1. As a spec author, I want to give the agent a spec and get back the expected tests for every user story, so that the spec can be executed.
+2. As a spec author, I want each story shown as decisions and outcomes that lead to expected tests, so that I can see why each test exists.
+3. As a spec author, I want each decision to quote the words of the spec it comes from, so that I can tell a requirement from an assumption.
+4. As a spec author, I want the agent to read the whole spec and attach each path to a story, so that rules stated outside the stories are tested too.
+5. As a spec author, I want rules that fit no story listed, so that they are not lost.
+6. As a spec author, I want a case without a stated result marked as such, so that nobody builds from a guess.
+7. As a spec author, I want stories with nothing functional to test listed with a reason, so that every story is accounted for.
+8. As a spec author, I want the number of paths per story, so that I can spot a story that is too big and split it.
+9. As a spec author, I want to run the agent before the app exists, so that I know the tests before the build starts.
+10. As a spec author, I want a changed spec to update the existing tree and keep the ids of anything unchanged, so that tests already written stay connected.
+11. As a spec author, I want a list of the expected tests an update added and removed, so that I know what to write and what to delete.
 
-### Writing and running the tests
+### Writing the tests
 
-8. As a developer, I want one Playwright test per path, so that a failing test names one broken behaviour.
-9. As a developer, I want each test tagged with its path id, so that I can go from a failure to the story and run one story's tests alone.
-10. As a developer, I want each test to assert the result the path names, so that a test cannot pass by only clicking through.
-11. As a developer, I want each test to set up its own state, so that the tests run in any order.
-12. As a developer, I want a test that fails because the app disagrees with the spec left failing and reported, so that the agent never bends a test to match a bug.
-13. As a developer, I want a path the agent could not turn into a test listed with the reason, so that nothing is dropped silently.
+12. As a developer, I want each expected test to give a starting state, an action and a result with concrete values, so that I can write a failing test from it.
+13. As a developer, I want expected tests to name no buttons or fields, so that I can design the interface as I build it.
+14. As a developer, I want each expected test marked browser or non-browser, so that I use Playwright only where the user interface is involved.
+15. As a developer, I want each expected test to have an id I can put in a test's title, so that results can be traced back to the spec.
 
 ### Measuring coverage
 
-14. As a spec author, I want the number of paths, paths with a test and passing tests, for the spec and per story, so that I can say how well the spec is tested.
-15. As a spec author, I want coverage and pass rate reported as separate numbers, so that "no test exists" is never confused with "the test fails".
-16. As a spec author, I want untested paths listed by name, so that the report tells me what to do next.
+16. As a spec author, I want the number of expected tests that are written and the number that pass, for the spec and for each story, so that I can say how well the spec is tested.
+17. As a spec author, I want the expected tests with no written test listed, so that I know what to do next.
+18. As a developer, I want results read from Playwright, pytest, Pest and Vitest, so that one report covers every kind of test.
+19. As a developer, I want test ids that are not in the tree reported, so that I notice typos and tests for removed behaviour.
 
 ### Evaluating the agent
 
-17. As the agent's maintainer, I want test specs whose paths are known in advance, so that there is a right answer to measure against.
-18. As the agent's maintainer, I want to know what share of the known paths the agent found, so that I know how far to trust its coverage figure.
-19. As the agent's maintainer, I want to know whether each found path was mapped to the right story, so that traceability is measured and not assumed.
-20. As the agent's maintainer, I want tests that fail on the working app counted against the agent, so that it cannot score well by writing many bad tests.
-21. As the agent's maintainer, I want tests that detect nothing counted, so that padding is visible.
-22. As the agent's maintainer, I want test specs with planted gaps, so that I can measure whether the agent reports a gap or invents a result.
-23. As the agent's maintainer, I want scoring done by code, so that two runs of the same output score the same.
-24. As the agent's maintainer, I want the answer key and broken copies kept away from the agent, so that it cannot read the answer.
-25. As the agent's maintainer, I want each sample run several times with its spread reported, so that I do not act on chance.
-26. As the agent's maintainer, I want a frozen baseline and a comparison against it, so that I can tell whether a change to the skill helped.
-27. As the agent's maintainer, I want a cost and time limit on every sample, so that a runaway sample cannot spend without bound.
+20. As the agent's maintainer, I want sample specs whose expected tests are known, so that there is a right answer to measure against.
+21. As the agent's maintainer, I want the share of right answers the agent found, so that I know how far to trust a coverage figure.
+22. As the agent's maintainer, I want the share of its expected tests that are wrong or extra, so that it cannot score well by listing everything.
+23. As the agent's maintainer, I want the right story and the right kind of test scored separately, so that I can see what sort of mistake it makes.
+24. As the agent's maintainer, I want the model grader checked against my own labels, so that I can rely on the scores.
+25. As the agent's maintainer, I want a real spec among the samples, so that I know whether the score holds at full size.
+26. As the agent's maintainer, I want to approve every answer key, so that the score measures the agent against my judgement and not another model's.
+27. As the agent's maintainer, I want the answer keys out of the agent's reach, so that it cannot read them.
+28. As the agent's maintainer, I want a frozen baseline and the run-to-run spread, so that I can tell an improvement from chance.
+29. As the agent's maintainer, I want a cost limit on every run, so that a runaway sample cannot spend without bound.
 
 ## Implementation Decisions
 
 ### The agent
 
-- A skill named `spec-to-tests` in this repo's skills plugin, under `skills/skills/`. It runs in Claude Code.
-- It complements the existing `test-end-to-end` skill, which starts from a code diff. This one starts from a spec and never reads the app's source.
-- **Input**: a path to a Markdown spec with user stories, and a base URL for the write stage. Without a URL it stops after the map, so a spec can be mapped before anything is built.
-- **Stories without numbers** are numbered in the order they appear.
-- **Output**, in a directory the caller names:
-  - `path-map.json`, the map;
-  - one Playwright test file per story;
-  - `coverage.md`, the report.
+- A skill named `spec-to-tests`, in this repo's skills plugin under `skills/skills/`.
+- **Input:** one Markdown spec with user stories and, when updating, the existing decision tree. It does not look at the app, its code or existing tests.
+- **Output:** the decision tree, as one JSON file beside the spec.
+- It is separate from the existing `test-end-to-end` skill, which starts from a code diff and writes tests.
 
-**Path map.** One entry per story, for example:
+**The decision tree.** Example 1, with two of its four paths shown:
 
 ```json
 {
   "story": "US1",
-  "decisions": [
-    { "id": "D1", "question": "Is the code known?", "outcomes": ["yes", "no"],
-      "source": "Unknown codes and expired codes are each refused with a message" }
-  ],
-  "paths": [
-    { "id": "US1-P2", "takes": { "D1": "no" },
-      "start": "a basket of £30", "action": "apply the code NOPE",
-      "result": "an unknown-code message is shown", "status": "testable" }
-  ]
+  "text": "As a customer, I want to apply a promo code to my basket, so that I pay less.",
+  "tree": {
+    "decision": "Is the code known?",
+    "source": "unknown and expired codes are each refused with a message",
+    "outcomes": [
+      { "outcome": "no",
+        "tests": [
+          { "id": "US1_T2", "kind": "browser",
+            "given": "a basket worth £30.00",
+            "when": "the customer applies the code NOPE, which does not exist",
+            "then": "they see that the code is unknown, and the total stays £30.00" }
+        ] },
+      { "outcome": "yes", "usual": true,
+        "next": {
+          "decision": "Is the basket worth at least £20?",
+          "source": "a code needs a basket of at least £20",
+          "outcomes": [
+            { "outcome": "no",
+              "tests": [
+                { "id": "US1_T4", "kind": "browser",
+                  "given": "a basket worth £19.99",
+                  "when": "the customer applies the valid code SAVE10",
+                  "then": null }
+              ] }
+          ] } }
+    ]
+  }
 }
 ```
 
-- `status` is `testable`, `not_browser_testable` or `gap`.
-- A script shipped with the skill checks the map before the write stage: every outcome is taken by some path, the path count matches the formula, and every quoted source is in the spec. The agent corrects the map until the check passes. This proves that the map is consistent, not that every decision was found. The evals measure that.
-- The map is fixed once the write stage starts. If the app shows behaviour the spec does not mention, the agent reports it and adds no path for it.
+- An outcome leads either to another decision (`next`) or to expected tests (`tests`). A story with no decisions has `tests` at the top of its tree.
+- `"then": null` means the spec does not state the result.
+- A rule that applies in many places lists them in `applies_to`.
+- A story with nothing functional to test has `no_functional_test` with the reason, in place of a tree.
+- Rules that fit no story are listed once for the whole spec.
+- **Ids** use underscores, because a pytest function name cannot hold a hyphen. An id is never reused, and it stays with its expected test when stories are reordered or renumbered.
 
-**Tests.**
+**The tree check.** A script shipped with the skill checks the tree, and the agent corrects it until the check passes:
 
-- One test per `testable` path, carrying the path id as a Playwright tag, such as `@US1-P2`.
-- Elements are found by role, label or visible text, not by CSS selector.
-- If a test fails, the agent may fix how the test reaches the result, never the result it expects.
+- every outcome leads to a decision or to at least one expected test;
+- every decision has exactly one usual outcome;
+- every id is unique;
+- every quoted source is in the spec;
+- every user story in the spec is present.
 
-**Coverage report.** Coverage counts every path in the map in its denominator, with gaps and `not_browser_testable` paths also shown as their own counts. That way a vague spec cannot score 100%.
+This proves the tree is well formed, not that every decision was found. The evals measure that.
+
+### The coverage script
+
+- It takes a decision tree and one or more JUnit XML files, and uses no model. It is written in Python with the standard library only.
+- It finds an expected test's id anywhere in a test's title, matching the whole id, so `US1_T2` does not match `US1_T20`.
+- An expected test is **written** if a test with its id ran. A skipped test does not count. It is **passing** if every test with its id passed.
+- It reports both figures for the spec and for each story, the expected tests with no written test, and ids found in results but not in the tree.
+- An expected test with no stated result counts as not written until the spec is fixed, so a vague spec cannot reach 100%. Stories with no functional test are outside the figures.
 
 ### The evaluation
 
-**One sample** holds:
+**One sample** is a sample spec and its answer key. The agent runs in a sandbox that holds the skill and the spec, with no network access and no answer key. In the real sample spec, the "Testing Decisions" section is removed first, because it already names many of the tests. In normal use the agent reads that section.
 
-- a test spec in Markdown, in the same shape as this repo's specs, which also states the labels and messages the app uses;
-- a small web app that implements it;
-- an answer key: each path with its story, and each planted gap with its story;
-- one broken copy per browser-testable path in the key, built as a switch in the app.
+**Scoring.** A model is shown the agent's expected tests and the answer key, and pairs those that match. Code then checks the pairs and calculates the scores.
 
-**One run**:
-
-1. The agent gets the spec alone and writes the map. The harness saves it.
-2. The agent gets the app's URL and writes the tests. The app runs in a separate container, so its source, its switches and the answer key are out of reach.
-3. After the agent finishes, the harness runs its tests twice on the working app. A test is *valid* if it passes both times.
-4. The harness runs every valid test on every broken copy and records which tests fail on which copy.
-
-**Scores**, per sample and run:
+- Two expected tests **match** when the case and the result are the same, whatever the wording. If the key says the result is not stated, the agent must say so too.
+- Each one matches at most once, so a duplicate counts as extra.
+- A tree that fails the tree check scores zero for that run, and the reason is recorded.
 
 | Score | Meaning |
 |---|---|
-| **Paths found** (main score) | key paths whose broken copy fails at least one valid test, out of all browser-testable key paths |
-| **Mapped correctly** | found paths where a test that detected it is tagged to the right story, out of paths found |
-| **Valid tests** | valid tests, out of tests written |
-| **Tests that detect nothing** | valid tests that fail on no broken copy |
-| **Merged tests** | valid tests that fail on more than one broken copy, so one test is covering several paths |
-| **Gaps found** | planted gaps reported under the right story, and the number of gaps reported where none was planted |
-| **Count error** | paths in the agent's map minus paths in the key, per story |
+| **Found** (main score) | answer-key tests that were matched, out of all in the key |
+| **Wrong or extra** | the agent's tests that matched nothing, out of all it listed |
+| **Right case, wrong result** | how many of the unmatched tests have the right case but the wrong result |
+| **Right story** | matched tests under the right story, out of all matched |
+| **Right kind** | matched tests correctly marked browser or non-browser, out of all matched |
 | **Cost and time** | dollars, tokens and wall clock |
 
-There is no combined score. A change to the skill is an improvement when paths found goes up and valid tests does not fall, both by more than the run-to-run spread.
+There is no combined score. A change to the skill is an improvement when **found** rises, or **wrong or extra** falls, by more than the run-to-run spread, and the other gets no worse.
 
-**First test specs**
+**Checking the grader.** Ollie labels about 40 of its decisions once, including both pairs it accepted and pairs it rejected. No score is relied on until the grader agrees with at least 90% of them. If it falls short, its instructions are revised and it is checked on fresh pairs. The grader's model is pinned separately from the agent's, so that changing one does not change the other. Changing the grader means checking it again.
 
-| # | Test spec | What it measures |
+**Sample specs**
+
+| # | Sample spec | What it measures |
 |---|---|---|
-| 1 | Sign-in: one story, yes/no decisions only | the simplest case, and the cheapest |
-| 2 | Promo codes and basket limits | limits, and decisions with more than two outcomes |
-| 3 | Team invitations: several stories and two user roles | paths that depend on role or earlier state, and mapping to the right story |
-| 4 | Booking form with planted gaps | reporting a gap instead of inventing a result |
-| 5 | Settings page: stories with no decisions, and one result the browser cannot show | not padding, and marking what cannot be tested |
+| 1 | Sign-in (invented) | the simplest case: one story, yes/no decisions |
+| 2 | Promo codes (invented) | limits and independent decisions; a second version of the spec tests updating |
+| 3 | Team invitations (invented) | several stories, two roles, results in two places, and a rule that applies everywhere |
+| 4 | Booking form (invented) | cases with no stated result |
+| 5 | Settings page (invented) | almost no decisions, and a story with nothing functional to test |
+| 6 | Spec 01 of `EarthlingOllie/rag-agent-studio` (real) | full size: 43 stories on sign-up, sign-in, MFA, invites and roles, of which the first ten are about developer tooling |
+
+- The sample 2 update is scored by code: the ids of unchanged expected tests must be kept, and the added and removed lists must be right.
+- The real spec is copied in from commit `304fe8b`, with its MIT notice.
+- **Answer keys** are drafted by Claude from the counting rules, before the agent is run on that sample, and Ollie approves each one. The real spec's key is reviewed in small groups of stories. After approval, a key changes only when it breaks a counting rule, never because the agent disagreed. A change voids earlier baselines for that sample.
 
 **Harness and runs**
 
-- Python with Inspect AI, in Docker, reusing the patterns of the dispatch evals: pinned versions, scorecard file, compare command, epochs and frozen baseline. The code lives in `evals/spec-to-tests/` at the repo root, because it evaluates a skill and not the graph-orchestrator plugin.
+- Python with Inspect AI in Docker, in `evals/spec-to-tests/` at the repo root, because it evaluates a skill and not the graph-orchestrator plugin. It follows the dispatch evals: pinned versions, a scorecard file, a compare command and a frozen baseline.
 - The skill is installed in the sandbox from the commit under test.
-- The model is pinned and recorded in every scorecard. The first baseline uses `claude-opus-5-6`.
-- 5 runs per sample for the baseline and 3 for routine runs, as in the dispatch evals.
-- Cost and time limits are set per sample. Their values come from the spike.
+- 5 runs of each sample for the baseline and 3 for routine runs, with a $30 limit per routine run.
+- The agent's model is pinned and recorded in every scorecard. The first baseline uses `claude-opus-5-6`.
+- A target score is set after the first baseline.
 
-**Order of work**
+### Order of work
 
-1. **Spike**: sample 1 end to end. Continue only if all of these hold: the agent runs in the sandbox with Playwright and a browser; its tests run again outside the agent's session; the app's source is out of its reach; a test fails on the right broken copy; and the cost of one run is known.
-2. The skill, with its map check.
-3. The scorers and sample 1.
-4. Samples 2 to 5.
-5. The baseline.
+1. The tree format and the tree check.
+2. The skill, tried by hand on sample 1.
+3. The harness, the grader and sample 1 with its key. Continue only if the skill loads in the sandbox, the answer key is out of reach and the cost of a run is known.
+4. Samples 2 to 5, then the grader check.
+5. Sample 6 and its key.
+6. The baseline.
+
+The coverage script depends only on step 1 and can be built at any point after it.
 
 ## Testing Decisions
 
-- **Each sample is tested without a model.** Every sample ships a hand-written reference test for each browser-testable path in its key. Each must pass on the working app and fail on its own broken copy and no other. This proves that the key, the app and the broken copies agree before any money is spent.
-- **Scorers** are pure functions over saved runs: a map, a list of tests and a table of results in, scores out. Saved cases include a perfect run, a missed path, a path mapped to the wrong story, a test that fails on the working app, a merged test and an invented result for a gap.
-- **The map check** is tested with small hand-written maps: one that is complete, one with an outcome never taken, one with a wrong count and one with a quote that is not in the spec.
-- **Answer keys** are written from the spec by the counting rules above, before the agent is run on that sample. A key is changed only when it breaks a counting rule, never because the agent disagreed with it, and a change makes earlier baselines for that sample void.
-
-## Open decisions
-
-Each has a working answer, used above.
-
-| # | Question | Working answer | Alternative |
-|---|---|---|---|
-| 1 | What does "exhaustive" mean? | every outcome of every decision at least once | every combination of outcomes: finds faults that need two conditions together, but multiplies the tests per story |
-| 2 | How is a found path recognised? | tests run against broken copies of an app | a model compares the agent's path list with the key: no apps to build, but the scoring is itself a judgement, and it never proves that the tests work |
-| 3 | Does the agent see the app? | only after the map is fixed | never: the spec must then state every label, and no test is tried before delivery |
-| 4 | Is the map reviewed by a person before tests are written? | no, both stages run through | stop for approval: catches mistakes early, but needs someone present |
-| 5 | Does coverage include tests that already exist? | no, only tests this agent wrote | match existing tests to paths: more useful on an established project, and a second skill to measure |
-| 6 | What score is good enough to rely on? | decided after the baseline | a target fixed now, before there is any evidence of what is reachable |
+- **The tree check** is tested with small hand-written trees: a correct one, and one for each way to fail.
+- **The coverage script** is tested with saved JUnit files from Playwright, pytest, Pest and Vitest, covering a pass, a failure, a skipped test, several tests with one id, `US1_T2` beside `US1_T20`, and an id that is not in the tree.
+- **The score calculation** is a pure function from the two lists and the grader's pairs to the scores. Saved cases: everything found, one missed, one extra, a duplicate, a right case with the wrong result, a wrong story, and a tree that fails the check.
+- **Answer keys** must pass the tree check too.
+- **The grader** is checked against Ollie's labels, as above, and not by unit tests.
+- None of these tests needs a paid model call, except the grader check.
 
 ## Out of Scope
 
-- Matching an existing test suite to a spec's paths.
-- Tests below the browser: unit, API and integration tests.
-- Visual, accessibility, performance and load testing.
-- Rewriting the spec. The agent reports gaps and the author fixes them.
-- Updating tests when a spec changes.
-- Testing on more than one browser. The first version uses Chromium.
+- Writing the tests. The `test-driven-development` skill can do it from an expected test.
+- Tests that were not written from the decision tree. The agent ignores them, and the coverage script counts only tests that carry an id.
+- Looking for holes in the spec, or rewriting it.
+- Visual, accessibility, performance and load testing, unless the spec states a functional result for them.
+- Running anything against a sample app in the evals.
 
 ## Further Notes
 
-- **The coverage figure depends on the paths-found score.** If the agent finds 80% of paths on the test specs, a report of 100% coverage on a real spec may hide paths it never saw. The report says so and quotes the latest baseline score.
-- **The evals can miss a near hit.** If the agent lists a path but its test is invalid, the path counts as not found. Count error and valid tests, read together, suggest when this has happened; the saved map confirms it.
-- **Small test specs are easier than real ones.** A good score here does not show that the agent copes with a spec of 40 stories. A larger sample is the natural next one once the first five are stable.
-- This is the first evaluation of a skill in this repo, so it overlaps with "Skill evals" on `docs/roadmap.md` (rank 3). That item stays open for the other skills.
+- **Spec coverage depends on the found score.** If the agent finds 80% of the right answers on the sample specs, a report of 100% on a real spec may hide tests it never listed. The coverage report says this and quotes the latest baseline.
+- **The evals do not prove that an expected test can be carried out.** They compare descriptions. The first evidence of that comes from writing tests for a real spec.
+- **One real spec is a small sample.** It shows whether the score holds at full size, not how the agent does on other people's specs.
+- **JUnit support was checked on 2027-01-01** by running two small tests in each of pytest, Pest and Vitest, and three in Playwright. All of them wrote the id to the file. Playwright also writes skipped tests to it.
+- This is the first evaluation of a skill in this repo. "Skill evals" on `docs/roadmap.md` (rank 3) stays open for the others.

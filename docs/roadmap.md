@@ -6,7 +6,7 @@ Work that has been discussed but is not covered by a spec and tickets yet, in pr
 - **Execution and lifecycle (Group 1)**: `docs/specs/execution-lifecycle/` (spec and 6 tickets).
 - **Fixes (Groups 2, 3, 4)**: `docs/specs/fixes/` (spec and 16 tickets), release 0.4.0. Its ranks (1, 2, 3, 4, 8, 9, 10, 12, and rank 11's measurement) and findings left this roadmap with that release, and the remaining ranks were renumbered; the old numbers are mapped under the groups below.
 - **Observability and evals (Group 5: ranks 1, 2, 3, 8; QUA-08, REL-07)**: `docs/specs/observability-evals/` (spec and 12 tickets), release 0.5.0. Its spec names these ranks 5, 7 and 16 (with old rank 6 holding QUA-08 and REL-07), their numbers before 0.4.0. They left this roadmap with that release, and the remaining ranks were renumbered again; both mappings are under the groups below. Ranks 13, 14, 15, 17, 18 and 19 of the spec's numbering stay open here as ranks 2 to 7.
-- **Spec to tests**: `docs/specs/spec-to-tests/` (draft spec, no tickets yet). The first evaluation of a skill in this repo; rank 3 stays open for the other skills.
+- **Spec to tests**: `docs/specs/spec-to-tests/` (spec, no tickets yet). The first evaluation of a skill in this repo; rank 3 stays open for the other skills.
 
 Finding ids (REL-01, QUA-04 and so on) refer to the session analysis in `docs/v1/graph-orchestrator/session-analysis-2026-11-18/findings.md`, which holds the evidence, the proposed change and the file and line for each.
 
